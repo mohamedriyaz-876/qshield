@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>QShield — QR Fake Detector &amp; Mobile Phishing Link Guard</title>
+  <meta name="description" content="Remote cybersecurity tool that detects fake QR codes (quishing), UPI payment scams, and phishing links before you open them in Chrome or any mobile browser." />
+  <meta name="theme-color" content="#0F172A" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#scan" data-nav="scan">
+        <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="#0F172A"/>
+          <path d="M32 10L15 17.5V30.5C15 41.2 22.3 50.8 32 54C41.7 50.8 49 41.2 49 30.5V17.5L32 10Z" fill="#1D4ED8"/>
+          <path d="M32 15.5L20 20.8V30.3C20 38.4 25.1 45.7 32 48.3C38.9 45.7 44 38.4 44 30.3V20.8L32 15.5Z" fill="#0F172A"/>
+          <path d="M25.5 31.5L30 36L39.5 26.5" stroke="#34D399" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="brand-text">
+          <span class="brand-name">QShield</span>
+          <span class="brand-sub">QR &amp; Phishing Guard</span>
+        </div>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <button class="nav-tab active" data-tab="scan" id="tab-btn-scan">URL Scanner</button>
+        <button class="nav-tab" data-tab="qr" id="tab-btn-qr">QR Detector</button>
+        <button class="nav-tab" data-tab="phone" id="tab-btn-phone">Phone Setup</button>
+        <button class="nav-tab" data-tab="spec" id="tab-btn-spec">Spec &amp; API</button>
+        <button class="nav-tab" data-tab="history" id="tab-btn-history">History</button>
+      </nav>
+
+      <div class="api-status" id="api-status" title="Remote API connection status">
+        <span class="status-dot"></span>
+        <span id="api-status-text">Checking API…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- TAB 1: URL SCANNER -->
+    <section class="tab-panel active" id="panel-scan" aria-labelledby="tab-btn-scan">
+      <div class="page-head">
+        <h1>Is this link safe to open?</h1>
+        <p>Inspect any URL, shortened link, or UPI payment string for phishing, typosquatting, homograph attacks, and malware before opening it in Chrome or another browser.</p>
+      </div>
+
+      <div class="card">
+        <form class="scan-form" id="url-scan-form">
+          <div class="input-row">
+            <input
+              type="text"
+              id="url-input"
+              class="url-input"
+              placeholder="Paste URL, domain, upi://pay?…, or WIFI:… payload"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="URL or QR payload to scan"
+            />
+            <button type="submit" class="btn btn-primary" id="scan-submit-btn">
+              Check URL
+            </button>
+          </div>
+          <div class="scan-options">
+            <label class="toggle" for="deep-check-toggle">
+              <input type="checkbox" id="deep-check-toggle" />
+              <span>Run remote deep check (DNS, redirect chain &amp; TLS certificate)</span>
+            </label>
+            <button type="button" class="btn btn-secondary btn-sm" id="paste-btn">Paste clipboard</button>
+          </div>
+        </form>
+
+        <div class="sample-bar">
+          <span class="sample-label">Try sample</span>
+          <button type="button" class="chip safe" data-sample="https://github.com/security">Safe: GitHub</button>
+          <button type="button" class="chip safe" data-sample="https://onlinesbi.sbi/personal">Safe: SBI</button>
+          <button type="button" class="chip warn" data-sample="https://bit.ly/3phish-test">Caution: Shortener</button>
+          <button type="button" class="chip danger" data-sample="https://paypa1-secure.xyz/login/verify-account">Bad: Typosquat</button>
+          <button type="button" class="chip danger" data-sample="https://hdfcbank.com.verify-kyc.icu/otp">Bad: Subdomain Trap</button>
+          <button type="button" class="chip danger" data-sample="https://google.com@198.51.100.7/login">Bad: @ Confusion</button>
+          <button type="button" class="chip danger" data-sample="https://аpple.com/icloud-verify">Bad: Homograph</button>
+          <button type="button" class="chip danger" data-sample="upi://pay?pa=helpdesk-kyc@ybl&amp;pn=SBI%20Refund&amp;am=14999&amp;tn=Receive%20Cashback">Bad: Fake UPI QR</button>
+        </div>
+      </div>
+
+      <div id="scan-result-container" aria-live="polite"></div>
+    </section>
+
+    <!-- TAB 2: QR FAKE DETECTOR -->
+    <section class="tab-panel" id="panel-qr" aria-labelledby="tab-btn-qr">
+      <div class="page-head">
+        <h1>QR Fake (Quishing) Detector</h1>
+        <p>Scan a QR code with your phone camera or upload a photo to decode its hidden payload and check for visual sticker overlays, fake UPI collect traps, and phishing URLs.</p>
+      </div>
+
+      <div class="qr-grid">
+        <div class="card">
+          <h2 class="card-title">Scan or upload QR image</h2>
+          <p class="card-sub">Supports live camera scanning on Android Chrome/Edge and photo upload with server-side tamper analysis.</p>
+
+          <div class="dropzone" id="qr-dropzone" tabindex="0" role="button" aria-label="Upload QR code image">
+            <div class="dropzone-title">Drop a QR image here or tap to upload</div>
+            <div class="dropzone-sub">PNG, JPG, or WEBP · Decodes payload + checks sticker seams</div>
+            <input type="file" id="qr-file-input" accept="image/*" hidden />
+          </div>
+
+          <div class="camera-controls">
+            <button type="button" class="btn btn-accent" id="start-camera-btn">Start live camera</button>
+            <button type="button" class="btn btn-secondary" id="stop-camera-btn" style="display:none;">Stop camera</button>
+          </div>
+
+          <div class="camera-box" id="camera-box">
+            <video id="camera-video" playsinline muted></video>
+            <div class="camera-reticle"></div>
+          </div>
+
+          <div class="qr-preview-row" id="qr-preview-row">
+            <img id="qr-preview-img" class="qr-preview-img" alt="Uploaded QR preview" />
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:0.84rem;font-weight:600;" id="qr-preview-name">image.png</div>
+              <div class="muted" style="font-size:0.8rem;" id="qr-preview-status">Waiting…</div>
+            </div>
+          </div>
+
+          <div id="qr-tamper-container"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Real scannable test QR gallery</h2>
+          <p class="card-sub">Tap any code to inspect its payload — or point your phone camera at the screen to test live scanning.</p>
+          <div class="qr-gallery" id="qr-gallery"></div>
+        </div>
+      </div>
+
+      <div id="qr-result-container" aria-live="polite"></div>
+    </section>
+
+    <!-- TAB 3: PHONE PROTECTION SETUP -->
+    <section class="tab-panel" id="panel-phone" aria-labelledby="tab-btn-phone">
+      <div class="page-head">
+        <h1>Use QShield on your phone in Chrome &amp; any browser</h1>
+        <p>Mobile browsers restrict silent cross-app sniffing, so QShield provides four practical ways to check every link as Good or Bad on your phone.</p>
+      </div>
+
+      <div class="setup-grid">
+        <article class="card">
+          <div class="tier-head">
+            <h2 class="card-title" style="margin:0;">1. Browser Extension (MV3)</h2>
+            <span class="tier-pill auto">Automatic</span>
+          </div>
+          <p class="card-sub" style="margin-bottom:8px;">Works on Chrome, Edge, Brave, Firefox Android, and Kiwi Browser (Android).</p>
+          <ol class="step-list">
+            <li>Open the included <code>extension/</code> folder in your project.</li>
+            <li>In Chrome/Kiwi, open <code>chrome://extensions</code> and enable <strong>Developer mode</strong>.</li>
+            <li>Tap <strong>Load unpacked</strong> and select the <code>extension/</code> folder.</li>
+            <li>Every site you open automatically shows a badge (<code>OK</code> / <code>!</code> / <code>BAD</code>) and injects a top warning banner for risky URLs.</li>
+          </ol>
+        </article>
+
+        <article class="card">
+          <div class="tier-head">
+            <h2 class="card-title" style="margin:0;">2. Mobile PWA + Share Menu</h2>
+            <span class="tier-pill">30 sec setup</span>
+          </div>
+          <p class="card-sub" style="margin-bottom:8px;">Works right now on Android Chrome and iOS Safari — even offline.</p>
+          <ol class="step-list">
+            <li>Open your hosted QShield HTTPS URL in Chrome on your phone.</li>
+            <li>Tap <strong>⋮ → Add to Home screen / Install app</strong>.</li>
+            <li>Whenever a link arrives in WhatsApp, SMS, email, or Chrome, tap <strong>Share → QShield</strong>.</li>
+            <li>QShield opens immediately with the Good / Caution / Bad verdict via Web Share Target API.</li>
+          </ol>
+        </article>
+
+        <article class="card">
+          <div class="tier-head">
+            <h2 class="card-title" style="margin:0;">3. One-Tap Chrome Bookmarklet</h2>
+            <span class="tier-pill">No install</span>
+          </div>
+          <p class="card-sub" style="margin-bottom:8px;">Works on stock Chrome mobile without extensions.</p>
+          <ol class="step-list">
+            <li>Copy the bookmarklet below and save it as a bookmark named <strong>QShield Check</strong>.</li>
+            <li>On any suspicious page in Chrome, tap the address bar, type <code>QShield Check</code>, and tap the bookmark.</li>
+          </ol>
+          <div class="code-box" id="bookmarklet-code"></div>
+          <div style="margin-top:10px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="copy-bookmarklet-btn">Copy bookmarklet</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="tier-head">
+            <h2 class="card-title" style="margin:0;">4. Android Native Companion</h2>
+            <span class="tier-pill auto">System-wide</span>
+          </div>
+          <p class="card-sub" style="margin-bottom:8px;">Included Kotlin starter files inside <code>android/</code> for full Android protection.</p>
+          <ol class="step-list">
+            <li><code>LinkCheckActivity.kt</code> intercepts tapped links from SMS/WhatsApp <em>before</em> Chrome opens and displays a Good/Bad card.</li>
+            <li><code>ChromeUrlAccessibilityService.kt</code> monitors the address bar in Chrome, Edge, Samsung Internet &amp; Firefox to alert whenever you browse to a risky URL.</li>
+            <li>Optional: pair with Private DNS (DoH) for OS-wide domain blocking across every app.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 4: SPEC & API -->
+    <section class="tab-panel" id="panel-spec" aria-labelledby="tab-btn-spec">
+      <div class="page-head">
+        <h1>Phishing Detection Specification &amp; API</h1>
+        <p>Live weighted rule catalog, verdict thresholds, and remote REST endpoints powering QShield. Full engineering document is available in <code>SPECIFICATION.md</code>.</p>
+      </div>
+
+      <div class="stats-row" id="spec-stats"></div>
+
+      <div class="card">
+        <h2 class="card-title">Remote REST API Endpoints</h2>
+        <p class="card-sub">Point your phone PWA, Chrome extension, or Android app to this server base URL.</p>
+        <div class="code-box" id="curl-example"></div>
+        <div style="margin-top:10px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="copy-curl-btn">Copy curl command</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Detection Rule Catalog &amp; Weights</h2>
+        <p class="card-sub">Total score is capped at 100: <strong>0–24 Good URL</strong> · <strong>25–59 Caution</strong> · <strong>60–100 Bad URL</strong>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rule ID</th>
+                <th>Category</th>
+                <th>Weight</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody id="spec-rules-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: HISTORY -->
+    <section class="tab-panel" id="panel-history" aria-labelledby="tab-btn-history">
+      <div class="page-head">
+        <h1>Scan History &amp; Audit Log</h1>
+        <p>Recent URL and QR scans recorded on this device and by the remote QShield API.</p>
+      </div>
+
+      <div class="stats-row" id="history-stats"></div>
+
+      <div class="card">
+        <div class="filter-bar">
+          <div class="filter-group" id="history-filters">
+            <button type="button" class="chip active" data-filter="ALL">All</button>
+            <button type="button" class="chip" data-filter="SAFE">Good URL</button>
+            <button type="button" class="chip" data-filter="SUSPICIOUS">Caution</button>
+            <button type="button" class="chip" data-filter="MALICIOUS">Bad URL</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="export-history-btn">Export JSON</button>
+            <button type="button" class="btn btn-danger-outline btn-sm" id="clear-history-btn">Clear</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Verdict</th>
+                <th>Score</th>
+                <th>Type</th>
+                <th>Target</th>
+                <th>Source</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button class="mobile-tab active" data-tab="scan">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <span>Scan</span>
+    </button>
+    <button class="mobile-tab" data-tab="qr">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-7"/></svg>
+      <span>QR</span>
+    </button>
+    <button class="mobile-tab" data-tab="phone">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+      <span>Phone</span>
+    </button>
+    <button class="mobile-tab" data-tab="spec">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
+      <span>Spec</span>
+    </button>
+    <button class="mobile-tab" data-tab="history">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+      <span>History</span>
+    </button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/analyzer.js"></script>
+  <script src="/qrgen.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

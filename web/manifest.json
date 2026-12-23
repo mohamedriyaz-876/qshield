@@ -1,0 +1,26 @@
+{
+  "name": "QShield — QR & Phishing Detector",
+  "short_name": "QShield",
+  "description": "Detect fake QR codes, UPI payment scams, and phishing links before opening them in Chrome or any mobile browser.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F6F9",
+  "theme_color": "#0F172A",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}

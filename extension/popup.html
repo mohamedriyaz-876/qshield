@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>QShield Popup</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="head">
+    <div class="brand">QShield</div>
+    <span class="ver" id="ver-label">v1.0.0</span>
+  </header>
+  <section class="verdict-card" id="verdict-card">
+    <div class="badge" id="verdict-badge">Checking…</div>
+    <div class="score" id="verdict-score">--/100</div>
+    <div class="host" id="tab-host">—</div>
+    <p class="summary" id="verdict-summary"></p>
+  </section>
+  <section class="signals" id="signals-list"></section>
+  <section class="settings">
+    <label class="row">
+      <input type="checkbox" id="safe-toast-toggle" />
+      <span>Show brief green banner on Good URLs</span>
+    </label>
+    <label class="row">
+      <input type="checkbox" id="remote-api-toggle" />
+      <span>Sync with remote QShield API</span>
+    </label>
+    <input type="url" id="remote-api-url" placeholder="http://localhost:8080" />
+  </section>
+  <script src="analyzer.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

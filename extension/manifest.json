@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "QShield — Real-Time Phishing Guard",
+  "version": "1.0.0",
+  "description": "Automatically checks every URL you open in Chrome (or Kiwi/Edge/Firefox Android) and warns whether it is Good, Caution, or Bad.",
+  "permissions": ["tabs", "storage", "activeTab"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "QShield Phishing Guard"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["analyzer.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
